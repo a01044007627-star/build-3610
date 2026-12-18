@@ -75,7 +75,7 @@ jobs:
           SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: |
           cd src
-          flutter build windows --release
+          flutter build windows --release --dart-define=APP_VERSION="3.5.71+3611"
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath ..\logixa-3610-windows.zip
           $z = Get-Item ..\logixa-3610-windows.zip
           "SHA=" + (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()
