@@ -2,7 +2,7 @@ name: b3610
 on:
   workflow_dispatch:
 jobs:
-  build:
+  suite:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -25,15 +25,40 @@ jobs:
           channel: stable
           flutter-version: 3.44.9
           cache: true
-      - name: Full suite
+      - name: Suite
         shell: pwsh
         run: |
           cd src
           flutter pub get
-          $out = flutter test 2>&1 | Out-String
-          ($out -split "`n" | Where-Object { $_ -match 'tests passed|tests failed' } | Select-Object -Last 2) | ForEach-Object { Write-Host $_ }
-          if ($out -match 'Some tests failed') { Write-Host "SUITE_RED" } else { Write-Host "SUITE_GREEN" }
-          exit 0
+          $out = flutter test --reporter expanded 2>&1 | Out-String
+          ($out -split "`n" | Where-Object { $_ -match 'tests passed|tests failed|All tests passed' } | Select-Object -Last 2) | ForEach-Object { Write-Host $_ }
+          ($out -split "`n" | Where-Object { $_ -match '\[E\]|Failed to load|Expected:|Actual:|Which:' } | Select-Object -First 40) | ForEach-Object { Write-Host $_ }
+          if ($out -match 'Some tests failed') { Write-Host "SUITE_RED"; exit 1 }
+          Write-Host "SUITE_GREEN"
+  build:
+    needs: suite
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS }}
+        run: |
+          curl.exe -sSL -o src.enc "https://logixa-3608b-build-src.surge.sh/src.enc"
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
+          $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($s -ne "b22d90943171fbb9bd5a1bfab50d7c8a069457c998065c30cda915cb8c94ed1b") { throw "BAD ARCHIVE" }
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item src.enc, tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: true
       - name: Build and deploy
         shell: pwsh
         env:
