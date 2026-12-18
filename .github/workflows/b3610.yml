@@ -16,7 +16,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "e830ddd6fc661e2a25b8ab3830e797181963240ad65853a54ef0d6d6dc6879ed") { throw "BAD ARCHIVE" }
+          if ($s -ne "73f3f27e087d364e9d83ac8a62c68acc378ec377ce1495a1e5ec2eda50aa1792") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -60,7 +60,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "e830ddd6fc661e2a25b8ab3830e797181963240ad65853a54ef0d6d6dc6879ed") { throw "BAD ARCHIVE" }
+          if ($s -ne "73f3f27e087d364e9d83ac8a62c68acc378ec377ce1495a1e5ec2eda50aa1792") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -75,7 +75,7 @@ jobs:
           SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: |
           cd src
-          flutter build windows --release --dart-define=APP_VERSION="3.5.71+3611"
+          flutter build windows --release --dart-define=APP_VERSION="3.5.72+3612"
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath ..\logixa-3610-windows.zip
           $z = Get-Item ..\logixa-3610-windows.zip
           "SHA=" + (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()
