@@ -16,7 +16,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "b22d90943171fbb9bd5a1bfab50d7c8a069457c998065c30cda915cb8c94ed1b") { throw "BAD ARCHIVE" }
+          if ($s -ne "556860657c372a4b770f6ec8f9183c9002bfdcd26c8a0ef2955f90ce4b19df77") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -33,6 +33,9 @@ jobs:
           $out = flutter test --reporter expanded 2>&1 | Out-String
           ($out -split "`n" | Where-Object { $_ -match 'tests passed|tests failed|All tests passed' } | Select-Object -Last 2) | ForEach-Object { Write-Host $_ }
           ($out -split "`n" | Where-Object { $_ -match '\[E\]|Failed to load|Expected:|Actual:|Which:' } | Select-Object -First 40) | ForEach-Object { Write-Host $_ }
+          ($out -split "`n" | Where-Object { $_ -match 'CYCLE|NEW_IN_CYCLE|FAILED:' } | Select-Object -First 40) | ForEach-Object { Write-Host $_ }
+          "---TAIL---"
+          ($out -split "`n" | Select-Object -Last 20) | ForEach-Object { Write-Host $_ }
           if ($out -match 'Some tests failed') { Write-Host "SUITE_RED"; exit 1 }
           Write-Host "SUITE_GREEN"
   build:
@@ -50,7 +53,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "b22d90943171fbb9bd5a1bfab50d7c8a069457c998065c30cda915cb8c94ed1b") { throw "BAD ARCHIVE" }
+          if ($s -ne "556860657c372a4b770f6ec8f9183c9002bfdcd26c8a0ef2955f90ce4b19df77") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
