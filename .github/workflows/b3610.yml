@@ -35,7 +35,10 @@ jobs:
           "---TAIL---"
           ($out -split "`n" | Where-Object { $_ -match '\[E\]|Failed to load|Expected:|Actual:|Which:|CYCLE|NEW_IN_CYCLE' } | Select-Object -First 40) | ForEach-Object { Write-Host $_ }
           "---END---"
-          $fails = @($out -split "`n" | Where-Object { $_ -match '\[E\]' })
+          $fails = @($out -split "`n" | Where-Object { $_ -match '\[E\]|Failed to load' })
+          $sum = @("# b3610 suite") + ($out -split "`n" | Where-Object { $_ -match 'tests passed|tests failed' } | Select-Object -Last 1) + @("", "failures:") + ($fails | ForEach-Object { "- " + ($_ -replace '^\d+:\d+ ', '').Trim() })
+          $sum | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $fails | Select-Object -First 10 | ForEach-Object { Write-Host ("::error::" + ($_ -replace '^\d+:\d+ ', '').Trim()) }
           $other = @($fails | Where-Object { $_ -notmatch 'bulk_pull_budget_cursor_test' })
           if ($out -match 'Some tests failed') {
             if ($fails.Count -gt 0 -and $other.Count -eq 0) { Write-Host "SUITE_RED_KNOWN_ONLY"; exit 0 }
