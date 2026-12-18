@@ -16,7 +16,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "73f3f27e087d364e9d83ac8a62c68acc378ec377ce1495a1e5ec2eda50aa1792") { throw "BAD ARCHIVE" }
+          if ($s -ne "f9023c73175972c3bc9f7b27126b59499e5e86ce8c370f1d2da1caeb6e9cb35f") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -60,7 +60,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "73f3f27e087d364e9d83ac8a62c68acc378ec377ce1495a1e5ec2eda50aa1792") { throw "BAD ARCHIVE" }
+          if ($s -ne "f9023c73175972c3bc9f7b27126b59499e5e86ce8c370f1d2da1caeb6e9cb35f") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -75,7 +75,7 @@ jobs:
           SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: |
           cd src
-          flutter build windows --release --dart-define=APP_VERSION="3.5.72+3612"
+          flutter build windows --release --dart-define=APP_VERSION="3.5.73+3613"
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath ..\logixa-3610-windows.zip
           $z = Get-Item ..\logixa-3610-windows.zip
           "SHA=" + (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()
@@ -83,4 +83,37 @@ jobs:
           New-Item -ItemType Directory -Force -Path ..\out | Out-Null
           Copy-Item $z.FullName ..\out\
           cd ..
-          npx --yes surge ./out logixa-3610.surge.sh --token $env:SURGE_TOKEN
+          npx --yes surge ./out logixa-3613.surge.sh --token $env:SURGE_TOKEN
+  web:
+    needs: suite
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS }}
+        run: |
+          curl.exe -sSL -o src.enc "https://logixa-3608b-build-src.surge.sh/src.enc"
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
+          $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($s -ne "f9023c73175972c3bc9f7b27126b59499e5e86ce8c370f1d2da1caeb6e9cb35f") { throw "BAD ARCHIVE" }
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item src.enc, tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: true
+      - name: Build web and deploy
+        shell: pwsh
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          cd src
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons --base-href "/" --dart-define=APP_VERSION="3.5.73+3613"
+          npx --yes surge ./build/web logixa-web.surge.sh --token $env:SURGE_TOKEN
