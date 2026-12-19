@@ -16,7 +16,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "ff429983b132503f1f400c95b8bcdacbbe5c097dac5e1237237cfa9f452af4b3") { throw "BAD ARCHIVE" }
+          if ($s -ne "920a497b8c45c03f7e14112bb0ff8a8a28bf6b8f5b2c84b4e13ea2ece0cc8fac") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -70,7 +70,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "ff429983b132503f1f400c95b8bcdacbbe5c097dac5e1237237cfa9f452af4b3") { throw "BAD ARCHIVE" }
+          if ($s -ne "920a497b8c45c03f7e14112bb0ff8a8a28bf6b8f5b2c84b4e13ea2ece0cc8fac") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -109,7 +109,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "ff429983b132503f1f400c95b8bcdacbbe5c097dac5e1237237cfa9f452af4b3") { throw "BAD ARCHIVE" }
+          if ($s -ne "920a497b8c45c03f7e14112bb0ff8a8a28bf6b8f5b2c84b4e13ea2ece0cc8fac") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
