@@ -16,7 +16,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "2a742cfa2ce59680ae95f11e2927fbe8f374bff32bb02d619d57cc6dd370fd99") { throw "BAD ARCHIVE" }
+          if ($s -ne "6dd36b8ae0c0ddf43f193bcd72d4a4b0c62b1459c964b1b63de0ba34673f76a2") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -60,7 +60,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "2a742cfa2ce59680ae95f11e2927fbe8f374bff32bb02d619d57cc6dd370fd99") { throw "BAD ARCHIVE" }
+          if ($s -ne "6dd36b8ae0c0ddf43f193bcd72d4a4b0c62b1459c964b1b63de0ba34673f76a2") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -99,7 +99,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "2a742cfa2ce59680ae95f11e2927fbe8f374bff32bb02d619d57cc6dd370fd99") { throw "BAD ARCHIVE" }
+          if ($s -ne "6dd36b8ae0c0ddf43f193bcd72d4a4b0c62b1459c964b1b63de0ba34673f76a2") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
