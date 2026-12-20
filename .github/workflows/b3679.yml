@@ -1,0 +1,44 @@
+name: b3679
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS }}
+        run: |
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc"
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
+          $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($s -ne "3d29cd012fb3e8a0c39340147def040d918e0f02a2d998afcea5af0b3880f64b") { throw "BAD ARCHIVE" }
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item src.enc, tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: false
+      - name: Build and deploy
+        shell: pwsh
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          cd src
+          flutter build windows --release --dart-define=APP_VERSION="3.5.112+3667"
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath ..\logixa-3667-windows.zip
+          $z = Get-Item ..\logixa-3667-windows.zip
+          "SHA=" + (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()
+          "SIZE=" + $z.Length
+          New-Item -ItemType Directory -Force -Path ..\out | Out-Null
+          Copy-Item $z.FullName ..\out\
+          cd ..
+          npx --yes surge ./out logixa-3646.surge.sh --token $env:SURGE_TOKEN
