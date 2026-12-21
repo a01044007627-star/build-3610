@@ -13,12 +13,12 @@ jobs:
         env:
           PASS: ${{ secrets.PASS }}
         run: |
-          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc"
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src-d9d20e8e.enc"
           $tmp = "$env:RUNNER_TEMP\pass.txt"
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "c10496a8bb5590d97f818d2ee16cb1e266ee3f4c8315290ef64b77774c6d2c91") { throw "BAD ARCHIVE" }
+          if ($s -ne "d9d20e8ed6094e54d352a6b301851de3b9e9956670e4ef102ccee1f8f5657719") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -27,15 +27,25 @@ jobs:
           channel: stable
           flutter-version: 3.44.9
           cache: false
-      - name: Build and deploy
+      - name: Build with cloud-target gate
         shell: pwsh
         env:
           SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: |
           cd src
-          flutter build windows --release --dart-define=APP_VERSION="3.5.114+3669"
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath ..\logixa-3669-windows.zip
-          $z = Get-Item ..\logixa-3669-windows.zip
+          flutter build windows --release --dart-define=APP_VERSION="3.5.127+3682"
+          $rel = "build\windows\x64\runner\Release"
+          $cfg = "$rel\data\flutter_assets\assets\config.json"
+          if (-not (Test-Path $cfg)) { throw "GATE-FAIL: bundled config.json is missing" }
+          $raw = Get-Content $cfg -Raw
+          if ($raw -notmatch 'zfkyjjrxtxqsmqpirjmx\.supabase\.co') { throw "GATE-FAIL: cloud url is not the live project" }
+          if ($raw -notmatch 'sb_publishable_GV5-puQ4lbiWDznm3l2UUQ_qwEX8JXA') { throw "GATE-FAIL: anon key does not match the live project" }
+          if ($raw -match 'wsgsnxgfwpsvnfhvqhrv') { throw "GATE-FAIL: dead project url still bundled" }
+          if (-not (Test-Path "$rel\pharmacy_system.exe")) { throw "GATE-FAIL: exe missing" }
+          "GATE-OK"
+          $raw
+          Compress-Archive -Path "$rel\*" -DestinationPath ..\logixa-3682-windows.zip
+          $z = Get-Item ..\logixa-3682-windows.zip
           "SHA=" + (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()
           "SIZE=" + $z.Length
           New-Item -ItemType Directory -Force -Path ..\out | Out-Null
