@@ -13,12 +13,12 @@ jobs:
         env:
           PASS: ${{ secrets.PASS }}
         run: |
-          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc?v=71cd67d2"
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src-f6d3b9d2.enc"
           $tmp = "$env:RUNNER_TEMP\pass.txt"
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "71cd67d2e1185e778a98bcc7f36b500e5862c429c75fbd403528268f845e0767") { throw "BAD ARCHIVE" }
+          if ($s -ne "f6d3b9d21948264176bcb2a44b115230987d7c060cc9f2edc101115972dfb946") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
