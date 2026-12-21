@@ -18,7 +18,7 @@ jobs:
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "e4c6766470acd418b35ef752ca7fac8ba56eaaea4b348618912b7f0ae8b0b5a9") { throw "BAD ARCHIVE" }
+          if ($s -ne "26b1b5481bc4cdfc3683ae76491ac2a4d7054191236dd826b390dc045f16d145") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
