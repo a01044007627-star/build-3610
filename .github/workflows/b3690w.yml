@@ -1,0 +1,36 @@
+name: b3690-web
+on:
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS }}
+        run: |
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc?v=c3552319"
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
+          $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($s -ne "c355231926f8840005ef02aa1eaee266774d29718b14473bd440141b1ca07ac1") { throw "BAD ARCHIVE" }
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item src.enc, tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: false
+      - name: Build web and deploy
+        shell: pwsh
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          cd src
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons --base-href "/" --dart-define=APP_VERSION="3.5.122+3677"
+          npx --yes surge ./build/web logixa-web.surge.sh --token $env:SURGE_TOKEN
