@@ -13,7 +13,7 @@ jobs:
         env:
           PASS: ${{ secrets.PASS }}
         run: |
-          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc"
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc?v=d72e6d99"
           $tmp = "$env:RUNNER_TEMP\pass.txt"
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
