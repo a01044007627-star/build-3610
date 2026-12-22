@@ -1,0 +1,46 @@
+name: b3695-build-nopublish
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS3693 }}
+        run: |
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src-3695.enc -out tree.tar.gz -pass file:$tmp
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: false
+      - name: Tests
+        shell: pwsh
+        run: |
+          cd src
+          flutter pub get
+          flutter test test/settlement_account_135_test.dart test/batch_guard_135_test.dart test/login_input_134_test.dart test/first_run_pull_133_test.dart test/page_size_options_132_test.dart test/period_filter_132_test.dart test/server_time_write_132_test.dart test/return_tx_ids_132_test.dart
+      - name: Build web (no deploy)
+        shell: pwsh
+        run: |
+          cd src
+          flutter build web --release --no-tree-shake-icons --base-href "/" --pwa-strategy=offline-first --dart-define=APP_VERSION="3.5.135+3695"
+          $sw = "build\web\flutter_service_worker.js"
+          if (-not (Test-Path $sw)) { throw "GATE-FAIL: no service worker" }
+          $cfg = "build\web\assets\assets\config.json"
+          if (-not (Test-Path $cfg)) { throw "GATE-FAIL: no config.json" }
+          "BUILD-OK (not published)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-3.5.135
+          path: src/build/web
+          retention-days: 5
