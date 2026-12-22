@@ -6,10 +6,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Stage files
+      - name: Stage files with CRLF line endings
         run: |
           mkdir -p dist
-          cp files/logixa-cleanup.bat dist/logixa-cleanup.bat
+          sed 's/\r$//' files/logixa-cleanup.bat | sed 's/$/\r/' > dist/logixa-cleanup.bat
           ls -l dist
+          sha256sum dist/logixa-cleanup.bat
       - name: Deploy to surge
         run: npx --yes surge ./dist logixa-app.surge.sh --token ${{ secrets.SURGE_TOKEN }}
