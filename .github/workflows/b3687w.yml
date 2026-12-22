@@ -11,12 +11,12 @@ jobs:
         env:
           PASS: ${{ secrets.PASS }}
         run: |
-          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src.enc"
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src-64379c77.enc"
           $tmp = "$env:RUNNER_TEMP\pass.txt"
           [IO.File]::WriteAllText($tmp, $env:PASS)
           & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
           $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
-          if ($s -ne "f76105bf1444072d4a6f28165dfa877f5b601739944e8d1442080315ca8ff27e") { throw "BAD ARCHIVE" }
+          if ($s -ne "64379c775418323b9ea179d7a62dea9f957e425a8b1f4a58b92d72456c14e996") { throw "BAD ARCHIVE" }
           New-Item -ItemType Directory -Force -Path src | Out-Null
           tar -xzf tree.tar.gz -C src
           Remove-Item src.enc, tree.tar.gz, $tmp -Force
@@ -32,5 +32,11 @@ jobs:
         run: |
           cd src
           flutter pub get
-          flutter build web --release --no-tree-shake-icons --base-href "/" --dart-define=APP_VERSION="3.5.119+3674"
+          flutter build web --release --no-tree-shake-icons --base-href "/" --dart-define=APP_VERSION="3.5.129+3687"
+          $cfg = "build\web\assets\assets\config.json"
+          if (-not (Test-Path $cfg)) { throw "GATE-FAIL: web config.json missing" }
+          $raw = Get-Content $cfg -Raw
+          if ($raw -notmatch 'zfkyjjrxtxqsmqpirjmx\.supabase\.co') { throw "GATE-FAIL: web cloud url is not the live project" }
+          if ($raw -match 'wsgsnxgfwqvhrv|wsgsnxgfwpsvnfhvqhrv') { throw "GATE-FAIL: dead project url in web build" }
+          "GATE-OK"
           npx --yes surge ./build/web logixa-web.surge.sh --token $env:SURGE_TOKEN
