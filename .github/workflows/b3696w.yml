@@ -1,0 +1,39 @@
+name: b3696-trial-deploy
+on:
+  workflow_dispatch:
+jobs:
+  trial:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS3693 }}
+        run: |
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src-3695.enc -out tree.tar.gz -pass file:$tmp
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: false
+      - name: Build and deploy to TRIAL only
+        shell: pwsh
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          cd src
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons --base-href "/" --pwa-strategy=offline-first --dart-define=APP_VERSION="3.5.135+3695"
+          $cfg = "build\web\assets\assets\config.json"
+          if (-not (Test-Path $cfg)) { throw "GATE-FAIL: config.json missing" }
+          $raw = Get-Content $cfg -Raw
+          if ($raw -notmatch 'zfkyjjrxtxqsmqpirjmx\.supabase\.co') { throw "GATE-FAIL: wrong project" }
+          if ("logixa-trial.surge.sh" -eq "logixa-web.surge.sh") { throw "GATE-FAIL: refusing to touch the live link" }
+          npx --yes surge ./build/web logixa-trial.surge.sh --token $env:SURGE_TOKEN
