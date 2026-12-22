@@ -1,0 +1,15 @@
+name: publish-cleanup-bat
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage files
+        run: |
+          mkdir -p dist
+          cp files/logixa-cleanup.bat dist/logixa-cleanup.bat
+          ls -l dist
+      - name: Deploy to surge
+        run: npx --yes surge ./dist logixa-app.surge.sh --token ${{ secrets.SURGE_TOKEN }}
