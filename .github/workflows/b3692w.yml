@@ -1,0 +1,42 @@
+name: b3692-web
+on:
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS }}
+        run: |
+          curl.exe -sSL -o src.enc "https://logixa-3649-src.surge.sh/src-3e7fbe37.enc"
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src.enc -out tree.tar.gz -pass file:$tmp
+          $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($s -ne "3e7fbe37ce4b8c3387e2c844b36eace90630e3f80759be9478b259e8a2f58b63") { throw "BAD ARCHIVE" }
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item src.enc, tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: false
+      - name: Build web and deploy
+        shell: pwsh
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          cd src
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons --base-href "/" --dart-define=APP_VERSION="3.5.132+3692"
+          $cfg = "build\web\assets\assets\config.json"
+          if (-not (Test-Path $cfg)) { throw "GATE-FAIL: web config.json missing" }
+          $raw = Get-Content $cfg -Raw
+          if ($raw -notmatch 'zfkyjjrxtxqsmqpirjmx\.supabase\.co') { throw "GATE-FAIL: web cloud url is not the live project" }
+          if ($raw -match 'wsgsnxgfwqvhrv|wsgsnxgfwpsvnfhvqhrv') { throw "GATE-FAIL: dead project url in web build" }
+          "GATE-OK"
+          npx --yes surge ./build/web logixa-web.surge.sh --token $env:SURGE_TOKEN
