@@ -1,0 +1,43 @@
+name: b3694-web
+on:
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt tree
+        shell: pwsh
+        env:
+          PASS: ${{ secrets.PASS3693 }}
+        run: |
+          $tmp = "$env:RUNNER_TEMP\pass.txt"
+          [IO.File]::WriteAllText($tmp, $env:PASS)
+          & "C:\Program Files\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src-3694.enc -out tree.tar.gz -pass file:$tmp
+          $s = (Get-FileHash tree.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($s -ne "7b85ff5197b1cacbfe884f81197d1326e918bc5c171f3c225c0efb154991ba50") { throw "BAD ARCHIVE" }
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf tree.tar.gz -C src
+          Remove-Item tree.tar.gz, $tmp -Force
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: false
+      - name: Build web and deploy
+        shell: pwsh
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          cd src
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons --base-href "/" --pwa-strategy=offline-first --dart-define=APP_VERSION="3.5.134+3694"
+          $cfg = "build\web\assets\assets\config.json"
+          if (-not (Test-Path $cfg)) { throw "GATE-FAIL: web config.json missing" }
+          $raw = Get-Content $cfg -Raw
+          if ($raw -notmatch 'zfkyjjrxtxqsmqpirjmx\.supabase\.co') { throw "GATE-FAIL: web cloud url is not the live project" }
+          $sw = "build\web\flutter_service_worker.js"
+          if (-not (Test-Path $sw)) { throw "GATE-FAIL: no service worker in build" }
+          "GATE-OK"
+          npx --yes surge ./build/web logixa-web.surge.sh --token $env:SURGE_TOKEN
